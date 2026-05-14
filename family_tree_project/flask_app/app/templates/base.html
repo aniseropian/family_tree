@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Семейное Древо{% endblock %}</title>
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+
+    <style>
+        /* ====== ЦВЕТОВЫЕ ПЕРЕМЕННЫЕ ====== */
+        :root {
+            --primary-green: #7FB069;
+            --light-green: #B8D4A7;
+            --pastel-green: #C8E6C9;
+            --dark-green: #558B2F;
+            --mint-green: #E8F5E9;
+            --soft-bg: #F1F8E9;
+
+            --bg-body: linear-gradient(135deg, var(--soft-bg) 0%, var(--mint-green) 100%);
+            --bg-card: rgba(255, 255, 255, 0.95);
+            --text-primary: #2d3436;
+            --text-secondary: #636e72;
+            --border-color: #C8E6C9;
+            --shadow-color: rgba(127, 176, 105, 0.2);
+            --navbar-bg: linear-gradient(135deg, var(--primary-green) 0%, var(--dark-green) 100%);
+            --footer-bg: linear-gradient(135deg, var(--pastel-green) 0%, var(--mint-green) 100%);
+            --input-bg: #ffffff;
+            --input-border: #C8E6C9;
+        }
+
+        [data-theme="dark"] {
+            --bg-body: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            --bg-card: rgba(30, 30, 46, 0.95);
+            --text-primary: #f8f9fa;
+            --text-secondary: #adb5bd;
+            --border-color: #3d5a4a;
+            --shadow-color: rgba(0, 0, 0, 0.3);
+            --navbar-bg: linear-gradient(135deg, #2d5a3d 0%, #1a3a2a 100%);
+            --footer-bg: linear-gradient(135deg, #1e3a2a 0%, #162e22 100%);
+            --input-bg: #2a2a3e;
+            --input-border: #3d5a4a;
+        }
+
+        /* ====== БАЗОВЫЕ СТИЛИ ====== */
+        body {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-body);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: var(--text-primary);
+            transition: background 0.3s, color 0.3s;
+            overflow-x: hidden;
+        }
+
+        main {
+            flex: 1;
+        }
+
+        /* ====== ЭКРАН ЗАГРУЗКИ ====== */
+        #loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg-body);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: opacity 0.5s ease-out, visibility 0.5s;
+        }
+
+        #loader.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .loader-content {
+            text-align: center;
+            padding: 2rem;
+        }
+
+        /* Анимация дерева */
+        .loader-tree-icon {
+            font-size: 6rem;
+            color: var(--primary-green);
+            animation: treeGrow 1.5s cubic-bezier(0.68, -0.55, 0.265, 1.55) forwards;
+            display: inline-block;
+            filter: drop-shadow(0 10px 20px rgba(127, 176, 105, 0.4));
+        }
+
+        @keyframes treeGrow {
+            0% {
+                transform: scale(0) rotate(-180deg);
+                opacity: 0;
+            }
+            50% {
+                transform: scale(1.3) rotate(10deg);
+            }
+            100% {
+                transform: scale(1) rotate(0deg);
+                opacity: 1;
+            }
+        }
+
+        /* Расходящиеся круги */
+        .loader-circles {
+            position: absolute;
+            width: 300px;
+            height: 300px;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+        }
+
+        .loader-circle {
+            position: absolute;
+            border-radius: 50%;
+            border: 3px solid var(--primary-green);
+            opacity: 0;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            animation: circleExpand 2s ease-out infinite;
+        }
+
+        .loader-circle:nth-child(1) {
+            width: 100px;
+            height: 100px;
+            animation-delay: 0s;
+        }
+
+        .loader-circle:nth-child(2) {
+            width: 150px;
+            height: 150px;
+            animation-delay: 0.3s;
+        }
+
+        .loader-circle:nth-child(3) {
+            width: 200px;
+            height: 200px;
+            animation-delay: 0.6s;
+        }
+
+        .loader-circle:nth-child(4) {
+            width: 250px;
+            height: 250px;
+            animation-delay: 0.9s;
+        }
+
+        @keyframes circleExpand {
+            0% {
+                transform: translate(-50%, -50%) scale(0);
+                opacity: 0.8;
+                border-width: 5px;
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 0;
+                border-width: 0px;
+            }
+        }
+
+        /* Текст загрузки */
+        .loader-text {
+            margin-top: 2rem;
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        .loader-subtext {
+            margin-top: 0.5rem;
+            font-size: 1rem;
+            color: var(--text-secondary);
+            animation: fadeIn 1s ease-out;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.05); opacity: 0.8; }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Прогресс-бар */
+        .loader-progress {
+            width: 200px;
+            height: 4px;
+            background: var(--pastel-green);
+            border-radius: 2px;
+            margin: 2rem auto 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .loader-progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary-green), var(--dark-green));
+            border-radius: 2px;
+            animation: progressAnimation 1.5s ease-in-out infinite;
+            width: 60%;
+        }
+
+        @keyframes progressAnimation {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(250%); }
+        }
+
+        /* ====== НАВИГАЦИЯ ====== */
+        .navbar {
+            background: var(--navbar-bg) !important;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            transition: background 0.3s;
+        }
+
+        .navbar-brand {
+            font-weight: 600;
+            font-size: 1.5rem;
+            color: white !important;
+        }
+
+        .nav-link {
+            transition: all 0.3s;
+            color: rgba(255,255,255,0.9) !important;
+        }
+
+        .nav-link:hover {
+            color: #fff !important;
+            transform: translateY(-2px);
+        }
+
+        /* Переключатель темы */
+        .theme-toggle {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            border-radius: 20px;
+            padding: 8px 16px;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s;
+            font-size: 0.9rem;
+        }
+
+        .theme-toggle:hover {
+            background: rgba(255,255,255,0.3);
+            transform: scale(1.05);
+        }
+
+        /* ====== КАРТОЧКИ И ФОРМЫ ====== */
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px var(--shadow-color);
+            background: var(--bg-card);
+            transition: transform 0.3s, background 0.3s;
+            color: var(--text-primary);
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+        }
+
+        .form-control {
+            background: var(--input-bg);
+            border: 2px solid var(--input-border);
+            border-radius: 10px;
+            padding: 0.75rem 1rem;
+            color: var(--text-primary);
+            transition: all 0.3s;
+        }
+
+        .form-control:focus {
+            border-color: var(--primary-green);
+            box-shadow: 0 0 0 0.2rem rgba(127, 176, 105, 0.25);
+            background: var(--input-bg);
+            color: var(--text-primary);
+        }
+
+        .password-toggle {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            padding: 5px;
+            z-index: 10;
+        }
+
+        .password-toggle:hover {
+            color: var(--primary-green);
+        }
+
+        .input-group .form-control {
+            padding-right: 40px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary-green) 0%, var(--dark-green) 100%);
+            border: none;
+            border-radius: 8px;
+            padding: 10px 20px;
+            font-weight: 500;
+            transition: all 0.3s;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(127, 176, 105, 0.4);
+        }
+
+        /* Alerts */
+        .alert {
+            border-radius: 10px;
+            border: none;
+        }
+
+        .alert-success {
+            background: #C8E6C9;
+            color: #2E7D32;
+        }
+
+        .alert-danger {
+            background: #FFCDD2;
+            color: #C62828;
+        }
+
+        /* Footer */
+        footer {
+            background: var(--footer-bg);
+            border-top: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            transition: background 0.3s;
+        }
+    </style>
+
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- ЭКРАН ЗАГРУЗКИ -->
+    <div id="loader">
+        <div class="loader-circles">
+            <div class="loader-circle"></div>
+            <div class="loader-circle"></div>
+            <div class="loader-circle"></div>
+            <div class="loader-circle"></div>
+        </div>
+        <div class="loader-content">
+            <div class="loader-tree-icon">🌳</div>
+            <div class="loader-text">Загрузка...</div>
+            <div class="loader-subtext">Добро пожаловать в Семейное Древо</div>
+            <div class="loader-progress">
+                <div class="loader-progress-bar"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Навигация -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('main.index') }}">
+                <i class="bi bi-tree"></i> Семейное Древо
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('main.index') }}">
+                            <i class="bi bi-house"></i> Главная
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('main.about') }}">
+                            <i class="bi bi-info-circle"></i> О проекте
+                        </a>
+                    </li>
+                </ul>
+                <ul class="navbar-nav align-items-center">
+                    <li class="nav-item me-2">
+                        <button class="theme-toggle" id="themeToggle" title="Переключить тему">
+                            <i class="bi bi-moon-fill" id="themeIcon"></i>
+                            <span id="themeText">Тёмная</span>
+                        </button>
+                    </li>
+
+                    {% if current_user.is_authenticated %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('main.tree') }}">
+                                <i class="bi bi-diagram-3"></i> Моё дерево
+                            </a>
+                        </li>
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                                <i class="bi bi-person-circle"></i> {{ current_user.user_name }}
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><a class="dropdown-item" href="{{ url_for('auth.logout') }}">
+                                    <i class="bi bi-box-arrow-right"></i> Выйти
+                                </a></li>
+                            </ul>
+                        </li>
+                    {% else %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('auth.login') }}">
+                                <i class="bi bi-box-arrow-in-right"></i> Войти
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link btn btn-outline-light ms-2 px-3" href="{{ url_for('auth.register') }}">
+                                Регистрация
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Flash сообщения -->
+    <div class="container mt-3">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    <!-- Основной контент -->
+    <main class="container py-4">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="py-3 mt-auto">
+        <div class="container text-center">
+            <small>&copy; 2026 Семейное Древо. Все права защищены.</small>
+        </div>
+    </footer>
+
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- CSRF токен -->
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const loader = document.getElementById('loader');
+
+            // ====== СКРЫТИЕ ЗАГРУЗКИ ПОСЛЕ ЗАГРУЗКИ СТРАНИЦЫ ======
+            function hideLoader() {
+                setTimeout(() => {
+                    loader.classList.add('hidden');
+                }, 1000); // Показываем минимум 1 секунду для красоты
+            }
+
+            // Скрываем после полной загрузки
+            if (document.readyState === 'complete') {
+                hideLoader();
+            } else {
+                window.addEventListener('load', hideLoader);
+            }
+
+            // ====== ПОКАЗ ЗАГРУЗКИ ПРИ ПЕРЕХОДАХ ======
+            const links = document.querySelectorAll('a[href^="/"], a[href^="http"]');
+            links.forEach(link => {
+                link.addEventListener('click', function(e) {
+                    // Не показываем для внешних ссылок с target="_blank"
+                    if (this.target === '_blank') return;
+
+                    // Не показываем для якорей
+                    if (this.getAttribute('href').startsWith('#')) return;
+
+                    // Не показываем для download ссылок
+                    if (this.hasAttribute('download')) return;
+
+                    // Показываем загрузку
+                    loader.classList.remove('hidden');
+                });
+            });
+
+            // ====== ПОКАЗ ЗАГРУЗКИ ПРИ ОТПРАВКЕ ФОРМ ======
+            const forms = document.querySelectorAll('form[method="POST"]');
+            forms.forEach(form => {
+                form.addEventListener('submit', function() {
+                    loader.classList.remove('hidden');
+                });
+            });
+
+            // ====== ПЕРЕКЛЮЧЕНИЕ ТЕМЫ ======
+            const themeToggle = document.getElementById('themeToggle');
+            const themeIcon = document.getElementById('themeIcon');
+            const themeText = document.getElementById('themeText');
+            const html = document.documentElement;
+
+            const savedTheme = localStorage.getItem('theme');
+            const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const initialTheme = savedTheme || (systemDark ? 'dark' : 'light');
+
+            function applyTheme(theme) {
+                html.setAttribute('data-theme', theme);
+                localStorage.setItem('theme', theme);
+
+                if (theme === 'dark') {
+                    themeIcon.className = 'bi bi-sun-fill';
+                    themeText.textContent = 'Светлая';
+                } else {
+                    themeIcon.className = 'bi bi-moon-fill';
+                    themeText.textContent = 'Тёмная';
+                }
+            }
+
+            applyTheme(initialTheme);
+
+            themeToggle.addEventListener('click', function() {
+                const currentTheme = html.getAttribute('data-theme');
+                const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+                applyTheme(newTheme);
+            });
+
+            // ====== ПОКАЗ/СКРЫТИЕ ПАРОЛЯ ======
+            document.querySelectorAll('.password-toggle').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const input = this.previousElementSibling;
+                    const icon = this.querySelector('i');
+
+                    if (input.type === 'password') {
+                        input.type = 'text';
+                        icon.className = 'bi bi-eye-slash-fill';
+                    } else {
+                        input.type = 'password';
+                        icon.className = 'bi bi-eye-fill';
+                    }
+                });
+            });
+        });
+    </script>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

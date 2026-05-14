@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+
+{% block title %}Регистрация{% endblock %}
+
+{% block extra_css %}
+<style>
+    .register-container {
+        min-height: calc(100vh - 200px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem 0;
+    }
+
+    .register-card {
+        max-width: 500px;
+        width: 100%;
+        background: var(--bg-card);
+        border-radius: 20px;
+        box-shadow: 0 10px 40px var(--shadow-color);
+        overflow: hidden;
+        transition: background 0.3s;
+    }
+
+    .register-header {
+        background: linear-gradient(135deg, #7FB069 0%, #558B2F 100%);
+        padding: 2rem;
+        text-align: center;
+        color: white;
+    }
+
+    .register-header h2 {
+        font-weight: 600;
+        margin: 0;
+    }
+
+    .register-body {
+        padding: 2.5rem 2rem;
+    }
+
+    .form-label {
+        font-weight: 500;
+        color: var(--text-primary);
+    }
+
+    .form-control {
+        border: 2px solid var(--input-border);
+        border-radius: 10px;
+        padding: 0.75rem 1rem;
+        background: var(--input-bg);
+        color: var(--text-primary);
+    }
+
+    .form-control:focus {
+        border-color: var(--primary-green);
+        box-shadow: 0 0 0 0.2rem rgba(127, 176, 105, 0.25);
+    }
+
+    .form-control::placeholder {
+        color: var(--text-secondary);
+    }
+
+    .input-group {
+        position: relative;
+    }
+
+    .input-group .form-control {
+        padding-right: 45px;
+    }
+
+    /* Кнопка видимости пароля */
+    .password-toggle {
+        position: absolute;
+        right: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: none;
+        border: none;
+        color: var(--text-secondary);
+        cursor: pointer;
+        padding: 5px;
+        z-index: 10;
+        transition: color 0.2s;
+        display: flex;
+        align-items: center;
+    }
+
+    .password-toggle:hover {
+        color: var(--primary-green);
+    }
+
+    .btn-register {
+        background: linear-gradient(135deg, #7FB069 0%, #558B2F 100%);
+        border: none;
+        border-radius: 10px;
+        padding: 0.9rem;
+        font-weight: 600;
+        font-size: 1.1rem;
+        color: white;
+        width: 100%;
+        margin-top: 1rem;
+    }
+
+    .btn-register:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(127, 176, 105, 0.4);
+        color: white;
+    }
+
+    .register-footer {
+        text-align: center;
+        padding: 1.5rem;
+        background: var(--soft-bg);
+        transition: background 0.3s;
+    }
+
+    [data-theme="dark"] .register-footer {
+        background: #1e3a2a;
+    }
+
+    .register-footer a {
+        color: var(--dark-green);
+        text-decoration: none;
+        font-weight: 500;
+    }
+
+    [data-theme="dark"] .register-footer a {
+        color: #a8d8b5;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="register-container">
+    <div class="register-card">
+        <div class="register-header">
+            <h2>🌱 Создание аккаунта</h2>
+            <p class="mb-0">Присоединяйтесь к нам!</p>
+        </div>
+
+        <div class="register-body">
+            <form method="POST">
+                {{ form.csrf_token }}
+
+                <div class="mb-3">
+                    <label for="user_name" class="form-label">Логин</label>
+                    {{ form.user_name(class="form-control", id="user_name", placeholder="Придумайте логин") }}
+                    {% for error in form.user_name.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="mb-3">
+                    <label for="email" class="form-label">Email</label>
+                    {{ form.email(class="form-control", id="email", placeholder="your@email.com") }}
+                    {% for error in form.email.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="mb-3">
+                    <label for="password" class="form-label">Пароль</label>
+                    <div class="input-group">
+                        {{ form.password(class="form-control", id="password", placeholder="Минимум 6 символов", autocomplete="new-password") }}
+                        <button type="button" class="password-toggle" title="Показать/скрыть пароль">
+                            <i class="bi bi-eye-fill"></i>
+                        </button>
+                    </div>
+                    {% for error in form.password.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="mb-3">
+                    <label for="confirm_password" class="form-label">Подтвердите пароль</label>
+                    <div class="input-group">
+                        {{ form.confirm_password(class="form-control", id="confirm_password", placeholder="Повторите пароль", autocomplete="new-password") }}
+                        <button type="button" class="password-toggle" title="Показать/скрыть пароль">
+                            <i class="bi bi-eye-fill"></i>
+                        </button>
+                    </div>
+                    {% for error in form.confirm_password.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <button type="submit" class="btn btn-register">
+                    <i class="bi bi-person-plus"></i> Создать аккаунт
+                </button>
+            </form>
+        </div>
+
+        <div class="register-footer">
+            <small>Уже есть аккаунт? <a href="{{ url_for('auth.login') }}">Войти</a></small>
+        </div>
+    </div>
+</div>
+{% endblock %}

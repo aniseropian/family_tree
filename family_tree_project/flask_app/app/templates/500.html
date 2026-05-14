@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block title %}500 - Внутренняя ошибка{% endblock %}
+
+{% block content %}
+<div class="text-center">
+    <h1>500</h1>
+    <h3>Внутренняя ошибка сервера</h3>
+    <p>Что-то пошло не так... Наши садовники уже работают над этим!</p>
+    <a href="{{ url_for('main.index') }}" class="btn btn-primary">Вернуться на главную</a>
+</div>
+{% endblock %}

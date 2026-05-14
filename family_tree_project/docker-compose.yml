@@ -1,0 +1,28 @@
+version: '3.8'
+
+services:
+  fastapi:
+    build: ./fastapi_app
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=sqlite+aiosqlite:///./family_tree.db
+    volumes:
+      - ./fastapi_app:/app
+    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+
+  flask:
+    build: ./flask_app
+    ports:
+      - "5000:5000"
+    environment:
+      - FASTAPI_URL=http://fastapi:8000
+      - SECRET_KEY=your-secret-key
+    volumes:
+      - ./flask_app:/app
+    depends_on:
+      - fastapi
+    command: python run.py
+
+volumes:
+  db_

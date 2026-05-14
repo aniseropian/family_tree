@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+
+{% block title %}О проекте{% endblock %}
+
+{% block extra_css %}
+<style>
+    .about-hero {
+        background: linear-gradient(135deg, #7FB069 0%, #558B2F 100%);
+        color: white;
+        padding: 3rem 2rem;
+        border-radius: 20px;
+        margin-bottom: 2rem;
+        text-align: center;
+        box-shadow: 0 10px 30px rgba(127, 176, 105, 0.3);
+    }
+
+    .about-hero h1 {
+        font-size: 2.5rem;
+        font-weight: 700;
+        margin-bottom: 1rem;
+    }
+
+    .about-hero p {
+        font-size: 1.2rem;
+        opacity: 0.95;
+        max-width: 600px;
+        margin: 0 auto;
+    }
+
+    .info-card {
+        background: rgba(255, 255, 255, 0.95);
+        border-radius: 15px;
+        padding: 2rem;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 5px 20px rgba(127, 176, 105, 0.2);
+    }
+
+    .info-card h3 {
+        color: #558B2F;
+        margin-bottom: 1.5rem;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .info-card h3 i {
+        font-size: 1.5rem;
+    }
+
+    .info-row {
+        display: flex;
+        margin-bottom: 1rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid #E8F5E9;
+    }
+
+    .info-row:last-child {
+        border-bottom: none;
+        margin-bottom: 0;
+        padding-bottom: 0;
+    }
+
+    .info-label {
+        font-weight: 600;
+        color: #7FB069;
+        min-width: 150px;
+    }
+
+    .info-value {
+        color: #333;
+        flex: 1;
+    }
+
+    .tech-badge {
+        display: inline-block;
+        background: #E8F5E9;
+        color: #558B2F;
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        margin: 0.25rem;
+        font-weight: 500;
+    }
+
+    .contact-item {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        margin-bottom: 1rem;
+        padding: 1rem;
+        background: #F1F8E9;
+        border-radius: 10px;
+        transition: all 0.3s;
+    }
+
+    .contact-item:hover {
+        background: #C8E6C9;
+        transform: translateX(5px);
+    }
+
+    .contact-item i {
+        font-size: 1.5rem;
+        color: #7FB069;
+    }
+
+    .contact-item a {
+        color: #558B2F;
+        text-decoration: none;
+        font-weight: 500;
+    }
+
+    .contact-item a:hover {
+        text-decoration: underline;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="about-hero">
+    <h1>🌳 О проекте</h1>
+    <p>Веб-приложение для создания и управления вашим семейным древом</p>
+</div>
+
+<div class="row">
+    <div class="col-lg-6">
+        <div class="info-card">
+            <h3><i class="bi bi-info-circle"></i> Общая информация</h3>
+            <div class="info-row">
+                <span class="info-label">Название:</span>
+                <span class="info-value">Семейное Древо (Family Tree)</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Версия:</span>
+                <span class="info-value">1.0.0</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Разработчик:</span>
+                <span class="info-value">Студент 2 курса</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Год создания:</span>
+                <span class="info-value">2026</span>
+            </div>
+        </div>
+
+        <div class="info-card">
+            <h3><i class="bi bi-code-slash"></i> Технологии</h3>
+            <div>
+                <span class="tech-badge">Python</span>
+                <span class="tech-badge">Flask</span>
+                <span class="tech-badge">SQLAlchemy</span>
+                <span class="tech-badge">Bootstrap 5</span>
+                <span class="tech-badge">JavaScript</span>
+                <span class="tech-badge">SQLite</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="info-card">
+            <h3><i class="bi bi-stars"></i> Возможности</h3>
+            <ul class="list-unstyled">
+                <li class="mb-2">
+                    <i class="bi bi-check-circle-fill text-success me-2"></i>
+                    Создание генеалогического древа
+                </li>
+                <li class="mb-2">
+                    <i class="bi bi-check-circle-fill text-success me-2"></i>
+                    Добавление и редактирование родственников
+                </li>
+                <li class="mb-2">
+                    <i class="bi bi-check-circle-fill text-success me-2"></i>
+                    Визуализация связей между членами семьи
+                </li>
+                <li class="mb-2">
+                    <i class="bi bi-check-circle-fill text-success me-2"></i>
+                    Приглашение родственников по ссылке
+                </li>
+                <li class="mb-2">
+                    <i class="bi bi-check-circle-fill text-success me-2"></i>
+                    Drag-and-drop перемещение узлов
+                </li>
+                <li class="mb-2">
+                    <i class="bi bi-check-circle-fill text-success me-2"></i>
+                    Масштабирование и панорамирование
+                </li>
+            </ul>
+        </div>
+
+        <div class="info-card">
+            <h3><i class="bi bi-envelope"></i> Контакты и поддержка</h3>
+            <p class="text-muted mb-3">Если у вас возникли вопросы или вы обнаружили ошибку, свяжитесь с нами:</p>
+
+            <div class="contact-item">
+                <i class="bi bi-envelope-fill"></i>
+                <div>
+                    <strong>Email:</strong><br>
+                    <a href="mailto:support@familytree.ru">support@familytree.ru</a>
+                </div>
+            </div>
+
+            <div class="contact-item">
+                <i class="bi bi-bug-fill"></i>
+                <div>
+                    <strong>Сообщить об ошибке:</strong><br>
+                    <a href="mailto:bugs@familytree.ru">bugs@familytree.ru</a>
+                </div>
+            </div>
+
+            <div class="contact-item">
+                <i class="bi bi-chat-dots-fill"></i>
+                <div>
+                    <strong>Предложения:</strong><br>
+                    <a href="mailto:feedback@familytree.ru">feedback@familytree.ru</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="info-card mt-4">
+    <h3><i class="bi bi-shield-check"></i> Лицензия</h3>
+    <p>
+        Данное приложение разработано в учебных целях.
+        Все права защищены. Использование приложения подразумевает согласие
+        с условиями обработки персональных данных.
+    </p>
+</div>
+{% endblock %}

@@ -1,0 +1,1003 @@
+{% extends "base.html" %}
+
+{% block title %}Моё семейное древо{% endblock %}
+
+{% block extra_css %}
+<style>
+.tree-container {
+    width: 100%;
+    height: calc(100vh - 200px);
+    min-height: 600px;
+    background: var(--bg-card);
+    border-radius: 15px;
+    position: relative;
+    overflow: hidden;
+    cursor: grab;
+}
+
+.tree-container:active {
+    cursor: grabbing;
+}
+
+.connections-svg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.connections-svg line,
+.connections-svg path {
+    stroke: var(--primary-green);
+    stroke-width: 4;
+    opacity: 0.7;
+    transition: all 0.3s;
+    stroke-linecap: round;
+    fill: none;
+}
+
+.connections-svg path:hover {
+    stroke: var(--dark-green);
+    stroke-width: 5;
+    opacity: 1;
+}
+
+.tree-node {
+    position: absolute;
+    width: 140px;
+    height: 140px;
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: grab;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+    border: 4px solid white;
+    padding: 10px;
+    text-align: center;
+    transition: transform 0.2s, box-shadow 0.2s;
+    z-index: 10;
+    user-select: none;
+}
+
+.tree-node:hover {
+    transform: scale(1.1);
+    box-shadow: 0 8px 30px rgba(127, 176, 105, 0.5);
+    z-index: 20;
+}
+
+.tree-node.dragging {
+    opacity: 0.8;
+    transform: scale(1.15);
+    z-index: 1000 !important;
+    box-shadow: 0 15px 50px rgba(0,0,0,0.3);
+}
+
+.tree-node.male {
+    background: linear-gradient(135deg, #4A90E2 0%, #2E5C8A 100%);
+}
+
+.tree-node.female {
+    background: linear-gradient(135deg, #E91E63 0%, #C2185B 100%);
+}
+
+.tree-node.root {
+    background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+    border-color: #FFD700;
+}
+
+.node-icon {
+    font-size: 3rem;
+    margin-bottom: 5px;
+    pointer-events: none;
+}
+
+.node-name {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: white;
+    line-height: 1.2;
+    pointer-events: none;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+
+.empty-state i {
+    font-size: 5rem;
+    color: var(--primary-green);
+    opacity: 0.5;
+    margin-bottom: 1rem;
+}
+
+.context-menu {
+    position: fixed;
+    min-width: 220px;
+    background: var(--bg-card);
+    border-radius: 12px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+    z-index: 1000;
+    display: none;
+}
+
+.context-menu.show {
+    display: block;
+}
+
+.context-menu-header {
+    padding: 12px 16px;
+    background: linear-gradient(135deg, var(--primary-green), var(--dark-green));
+    color: white;
+    font-weight: 600;
+    border-radius: 12px 12px 0 0;
+}
+
+.context-menu-divider {
+    height: 1px;
+    background: var(--border-color);
+    margin: 5px 0;
+}
+
+.context-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 12px 16px;
+    border: none;
+    background: none;
+    text-align: left;
+    font-size: 0.9rem;
+    color: var(--text-primary);
+    cursor: pointer;
+}
+
+.context-menu-item:hover {
+    background: var(--mint-green);
+}
+
+.context-menu-item.danger:hover {
+    background: #FFCDD2;
+    color: #C62828;
+}
+
+.tree-toolbar {
+    position: absolute;
+    top: 15px;
+    left: 15px;
+    z-index: 100;
+    display: flex;
+    gap: 10px;
+}
+
+.tree-toolbar .btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg-card);
+    border: 2px solid var(--border-color);
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: all 0.3s;
+    box-shadow: 0 2px 10px var(--shadow-color);
+}
+
+.tree-toolbar .btn:hover {
+    background: var(--primary-green);
+    color: white;
+    transform: scale(1.1);
+}
+
+.drag-hint {
+    position: absolute;
+    bottom: 15px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0,0,0,0.7);
+    color: white;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    z-index: 100;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s;
+}
+
+.drag-hint.show {
+    opacity: 1;
+}
+
+.modal-content {
+    background: var(--bg-card);
+    color: var(--text-primary);
+}
+
+.modal-header {
+    background: linear-gradient(135deg, var(--pastel-green), var(--light-green));
+    color: var(--dark-green);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2><i class="bi bi-diagram-3"></i> Моё семейное древо</h2>
+    <div>
+        <button class="btn btn-success" id="addPersonBtnMain">
+            <i class="bi bi-plus-circle"></i> Добавить родственника
+        </button>
+        <button class="btn btn-outline-secondary ms-2" onclick="autoLayout(); setTimeout(() => location.reload(), 500)">
+            <i class="bi bi-arrows-move"></i> Авто-размещение
+        </button>
+        <button class="btn btn-outline-primary ms-2" onclick="saveAllPositions()">
+            <i class="bi bi-save"></i> Сохранить позиции
+        </button>
+    </div>
+</div>
+
+<div class="tree-container" id="treeContainer">
+    <svg class="connections-svg" id="connectionsSvg"></svg>
+
+    <div class="tree-toolbar">
+        <button class="btn" id="zoomIn" title="Увеличить">
+            <i class="bi bi-zoom-in"></i>
+        </button>
+        <button class="btn" id="zoomOut" title="Уменьшить">
+            <i class="bi bi-zoom-out"></i>
+        </button>
+        <button class="btn" id="resetView" title="Сбросить вид">
+            <i class="bi bi-arrows-fullscreen"></i>
+        </button>
+    </div>
+
+    <div id="nodesLayer"></div>
+
+    <div class="empty-state" id="emptyState">
+        <i class="bi bi-tree"></i>
+        <h3>Древо пока пустое</h3>
+        <p>Добавьте первого родственника</p>
+    </div>
+
+    <div class="drag-hint" id="dragHint">
+        <i class="bi bi-hand-index"></i> Перетащите узел для перемещения
+    </div>
+</div>
+
+<div id="contextMenu" class="context-menu">
+    <div class="context-menu-header" id="contextMenuName"></div>
+    <div class="context-menu-divider"></div>
+    <button class="context-menu-item" id="contextMenuAddParent">
+        <i class="bi bi-plus-circle"></i> Добавить родителя
+    </button>
+    <button class="context-menu-item" id="contextMenuAddSpouse">
+        <i class="bi bi-heart"></i> Добавить супруга(у)
+    </button>
+    <button class="context-menu-item" id="contextMenuAddChild">
+        <i class="bi bi-plus-circle"></i> Добавить ребёнка
+    </button>
+    <div class="context-menu-divider"></div>
+    <button class="context-menu-item" id="contextMenuEdit">
+        <i class="bi bi-pencil"></i> Редактировать
+    </button>
+    <button class="context-menu-item" id="contextMenuInvite">
+        <i class="bi bi-person-plus"></i> Пригласить
+    </button>
+    <div class="context-menu-divider"></div>
+    <button class="context-menu-item danger" id="contextMenuDelete">
+        <i class="bi bi-trash"></i> Удалить
+    </button>
+    <button class="context-menu-item" onclick="closeContextMenu()">
+        <i class="bi bi-x-lg"></i> Закрыть
+    </button>
+</div>
+
+<div class="modal fade" id="addPersonModal">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Добавить родственника</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="text" id="fullName" class="form-control mb-3" placeholder="ФИО *" required>
+                <input type="date" id="birthDate" class="form-control mb-3">
+                <select id="gender" class="form-control mb-3">
+                    <option value="male">Мужской 👨</option>
+                    <option value="female">Женский 👩</option>
+                </select>
+                <select id="relationship" class="form-control mb-3" required onchange="toggleRelatedTo()">
+                    <option value="">Выберите...</option>
+                    <option value="root">Я (корень дерева) 🌟</option>
+                    <option value="father">Отец</option>
+                    <option value="mother">Мать</option>
+                    <option value="spouse">Супруг(а)</option>
+                    <option value="child">Ребёнок</option>
+                    <option value="brother">Брат</option>
+                    <option value="sister">Сестра</option>
+                </select>
+
+                <div id="relatedToGroup" class="mb-3" style="display: none;">
+                    <label class="form-label">Связан с:</label>
+                    <select id="relatedTo" class="form-control">
+                        <option value="">Выберите родственника...</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <button type="button" class="btn btn-primary" id="savePersonBtn">Добавить</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<input type="hidden" id="csrfToken" value="{{ csrf_token() }}">
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const csrfToken = document.getElementById('csrfToken').value;
+let selectedNode = null;
+let selectedPerson = null;
+let currentScale = 1;
+let allNodes = [];
+
+// ====== ЗАГРУЗКА ДЕРЕВА ======
+async function loadTree() {
+    console.log('🌳 Loading tree...');
+
+    const nodesLayer = document.getElementById('nodesLayer');
+    const emptyState = document.getElementById('emptyState');
+    const connectionsSvg = document.getElementById('connectionsSvg');
+
+    if (!nodesLayer) {
+        alert('❌ Элемент nodesLayer не найден!');
+        return;
+    }
+
+    try {
+        const response = await fetch('/api/tree', {
+            headers: { 'X-CSRFToken': csrfToken }
+        });
+
+        console.log('📊 Response status:', response.status);
+
+        if (!response.ok) {
+            const errorText = await response.text();
+            console.error('❌ Server error:', errorText);
+            throw new Error(`HTTP ${response.status}`);
+        }
+
+        const data = await response.json();
+        console.log('✅ Data received:', data);
+        console.log('📊 Количество узлов:', data.nodes ? data.nodes.length : 0);
+
+        nodesLayer.innerHTML = '';
+        connectionsSvg.innerHTML = '';
+        allNodes = [];
+
+        if (data.nodes && data.nodes.length > 0) {
+            console.log('📍 Rendering', data.nodes.length, 'nodes');
+            emptyState.style.display = 'none';
+            allNodes = data.nodes;
+
+            data.nodes.forEach((node, index) => {
+                console.log(`Rendering node ${index + 1}:`, node.full_name);
+                renderNode(node);
+            });
+
+            renderConnections();
+            initDragAndDrop();
+        } else {
+            console.log('⚠️ No nodes');
+            emptyState.style.display = 'block';
+        }
+    } catch (error) {
+        console.error('❌ Load error:', error);
+        alert('Ошибка: ' + error.message);
+    }
+}
+
+// ====== РЕНДЕР УЗЛА ======
+function renderNode(node) {
+    console.log('📍 Rendering node:', node.full_name, 'at', node.x, node.y);
+
+    const el = document.createElement('div');
+    el.className = `tree-node ${node.gender || 'male'} ${node.is_root ? 'root' : ''}`;
+    el.style.left = (node.x || 100) + 'px';
+    el.style.top = (node.y || 100) + 'px';
+    el.dataset.id = node.id;
+
+    const icon = node.gender === 'female' ? '👩' : '👨';
+
+    el.innerHTML = `
+        <div class="node-icon">${icon}</div>
+        <div class="node-name">${node.full_name}</div>
+    `;
+
+    el.onclick = (e) => {
+        e.stopPropagation();
+        selectedNode = node;
+        selectedPerson = node;
+        console.log('👤 Selected person:', selectedPerson.full_name);
+
+        document.getElementById('contextMenuName').textContent = node.full_name;
+        const menu = document.getElementById('contextMenu');
+        menu.classList.add('show');
+        menu.style.left = e.pageX + 'px';
+        menu.style.top = e.pageY + 'px';
+    };
+
+    document.getElementById('nodesLayer').appendChild(el);
+    console.log('✅ Node rendered');
+}
+
+// ====== ОТРИСОВКА ЛИНИЙ ======
+function renderConnections() {
+    const svg = document.getElementById('connectionsSvg');
+    const container = document.getElementById('treeContainer');
+    const containerRect = container.getBoundingClientRect();
+
+    svg.innerHTML = '';
+
+    console.log('🎨 Drawing connections for', allNodes.length, 'nodes');
+
+    // Собираем все уникальные связи
+    const connections = new Set();
+
+    allNodes.forEach(node => {
+        const fromEl = document.querySelector(`[data-id="${node.id}"]`);
+        if (!fromEl) return;
+
+        const fromRect = fromEl.getBoundingClientRect();
+        const fromCenter = {
+            x: fromRect.left + fromRect.width / 2 - containerRect.left,
+            y: fromRect.top + fromRect.height / 2 - containerRect.top
+        };
+
+        if (node.relationships && node.relationships.length > 0) {
+            node.relationships.forEach(rel => {
+                const toEl = document.querySelector(`[data-id="${rel.to_id}"]`);
+                if (!toEl) return;
+
+                // Создаём уникальный ключ для связи (сортируем ID чтобы избежать дубликатов)
+                const connKey = [node.id, rel.to_id].sort().join('-');
+
+                if (connections.has(connKey)) return;
+                connections.add(connKey);
+
+                const toRect = toEl.getBoundingClientRect();
+                const toCenter = {
+                    x: toRect.left + toRect.width / 2 - containerRect.left,
+                    y: toRect.top + toRect.height / 2 - containerRect.top
+                };
+
+                // Кривая Безье
+                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                const deltaY = toCenter.y - fromCenter.y;
+                const controlOffset = Math.abs(deltaY) * 0.5;
+
+                const d = `M ${fromCenter.x} ${fromCenter.y}
+                           C ${fromCenter.x} ${fromCenter.y + controlOffset},
+                             ${toCenter.x} ${toCenter.y - controlOffset},
+                             ${toCenter.x} ${toCenter.y}`;
+
+                path.setAttribute('d', d);
+                path.setAttribute('fill', 'none');
+                path.setAttribute('stroke', '#7FB069');
+                path.setAttribute('stroke-width', '3');
+                path.setAttribute('opacity', '0.6');
+                path.setAttribute('stroke-linecap', 'round');
+
+                svg.appendChild(path);
+                console.log('🔗 Connection:', node.full_name, '->', rel.to_id, rel.type);
+            });
+        }
+    });
+
+    console.log('Total unique connections:', connections.size);
+}
+
+// ====== КОНТЕКСТНОЕ МЕНЮ ======
+function closeContextMenu() {
+    document.getElementById('contextMenu').classList.remove('show');
+    selectedPerson = null;
+}
+
+document.getElementById('contextMenuAddParent').addEventListener('click', function() {
+    if (!selectedPerson) {
+        alert('❌ Выберите человека!');
+        return;
+    }
+    console.log('➕ Adding parent for:', selectedPerson.full_name);
+    openAddPersonModal('father', selectedPerson.id);
+    closeContextMenu();
+});
+
+document.getElementById('contextMenuAddSpouse').addEventListener('click', function() {
+    if (!selectedPerson) {
+        alert('❌ Выберите человека!');
+        return;
+    }
+    console.log('💕 Adding spouse for:', selectedPerson.full_name);
+    openAddPersonModal('spouse', selectedPerson.id);
+    closeContextMenu();
+});
+
+document.getElementById('contextMenuAddChild').addEventListener('click', function() {
+    if (!selectedPerson) {
+        alert('❌ Выберите человека!');
+        return;
+    }
+    console.log('👶 Adding child for:', selectedPerson.full_name);
+    openAddPersonModal('child', selectedPerson.id);
+    closeContextMenu();
+});
+
+document.getElementById('contextMenuEdit').addEventListener('click', function() {
+    if (!selectedPerson) {
+        alert('❌ Выберите человека!');
+        return;
+    }
+    console.log('✏️ Edit:', selectedPerson.full_name);
+    openEditPersonModal(selectedPerson);
+    closeContextMenu();
+});
+
+document.getElementById('contextMenuInvite').addEventListener('click', function() {
+    if (!selectedPerson) {
+        alert('❌ Выберите человека!');
+        return;
+    }
+    console.log('📧 Invite for:', selectedPerson.full_name);
+    alert('Приглашение для: ' + selectedPerson.full_name + '\n(В разработке)');
+    closeContextMenu();
+});
+
+document.getElementById('contextMenuDelete').addEventListener('click', function() {
+    if (!selectedPerson) {
+        alert('❌ Выберите человека!');
+        return;
+    }
+    if (confirm('Удалить "' + selectedPerson.full_name + '" и все связи?')) {
+        deleteNode(selectedPerson.id);
+    }
+    closeContextMenu();
+});
+
+// ====== МОДАЛЬНОЕ ОКНО ======
+function openAddPersonModal(relationshipType, relatedToId) {
+    document.getElementById('fullName').value = '';
+    document.getElementById('birthDate').value = '';
+    document.getElementById('gender').value = 'male';
+    document.getElementById('relationship').value = relationshipType;
+
+    const relatedToSelect = document.getElementById('relatedTo');
+    relatedToSelect.value = relatedToId || '';
+
+    const relatedToGroup = document.getElementById('relatedToGroup');
+    if (relationshipType === 'root') {
+        relatedToGroup.style.display = 'none';
+    } else {
+        relatedToGroup.style.display = 'block';
+        if (relatedToSelect.options.length <= 1) {
+            loadRelatedToOptions();
+        }
+    }
+
+    new bootstrap.Modal(document.getElementById('addPersonModal')).show();
+}
+
+function openEditPersonModal(person) {
+    document.getElementById('fullName').value = person.full_name;
+    document.getElementById('birthDate').value = person.birth_date || '';
+    document.getElementById('gender').value = person.gender || 'male';
+
+    window.editingPersonId = person.id;
+
+    const saveBtn = document.getElementById('savePersonBtn');
+    saveBtn.textContent = '💾 Сохранить';
+    saveBtn.onclick = saveEditedPerson;
+
+    new bootstrap.Modal(document.getElementById('addPersonModal')).show();
+}
+
+function saveEditedPerson() {
+    const fullName = document.getElementById('fullName').value.trim();
+
+    if (!fullName) {
+        alert('❌ Введите ФИО!');
+        return;
+    }
+
+    console.log('💾 Saving edits for ID:', window.editingPersonId);
+    alert('Редактирование в разработке!\n\nID: ' + window.editingPersonId + '\nИмя: ' + fullName);
+
+    bootstrap.Modal.getInstance(document.getElementById('addPersonModal')).hide();
+
+    const saveBtn = document.getElementById('savePersonBtn');
+    saveBtn.textContent = 'Добавить';
+    saveBtn.onclick = addNewPerson;
+}
+
+// ====== ДОБАВЛЕНИЕ ПЕРСОНЫ ======
+function addNewPerson() {
+    console.log('💾 SAVE BUTTON CLICKED!');
+
+    const fullName = document.getElementById('fullName').value.trim();
+    const relationship = document.getElementById('relationship').value;
+    const gender = document.getElementById('gender').value;
+    const birthDate = document.getElementById('birthDate').value;
+    const relatedToInput = document.getElementById('relatedTo');
+    const relatedTo = relatedToInput && relatedToInput.value ? relatedToInput.value : null;
+
+    console.log('📝 Form data:', { fullName, relationship, gender, birthDate, relatedTo });
+
+    if (!fullName) {
+        alert('❌ Введите ФИО!');
+        return;
+    }
+
+    if (!relationship) {
+        alert('❌ Выберите тип родства!');
+        return;
+    }
+
+    const pos = calculatePosition(relationship, relatedTo);
+
+    const requestBody = {
+        full_name: fullName,
+        relationship_type: relationship,
+        gender: gender,
+        birth_date: birthDate || null,
+        related_to_id: relatedTo ? parseInt(relatedTo) : null,
+        x: pos.x,
+        y: pos.y
+    };
+
+    console.log('📤 Sending to API:', JSON.stringify(requestBody, null, 2));
+
+    fetch('/api/tree/node', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': csrfToken
+        },
+        body: JSON.stringify(requestBody)
+    })
+    .then(async (response) => {
+        console.log('📥 Response status:', response.status);
+        const text = await response.text();
+        console.log('📄 Response:', text);
+
+        let data;
+        try {
+            data = JSON.parse(text);
+        } catch (e) {
+            data = { id: 'unknown', message: 'Added' };
+        }
+
+        if (response.ok) {
+            console.log('✅ SUCCESS:', data);
+            alert('✅ Добавлено!\n\nФИО: ' + fullName);
+            location.reload();
+        } else {
+            alert('❌ Ошибка: ' + text);
+        }
+    })
+    .catch(error => {
+        console.error('❌ Error:', error);
+        alert('❌ Ошибка сети: ' + error.message);
+    });
+}
+
+document.getElementById('savePersonBtn').onclick = addNewPerson;
+
+// ====== ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ======
+function toggleRelatedTo() {
+    const relationship = document.getElementById('relationship').value;
+    const relatedToGroup = document.getElementById('relatedToGroup');
+
+    if (relationship === 'root') {
+        relatedToGroup.style.display = 'none';
+    } else if (['father', 'mother', 'spouse', 'child', 'brother', 'sister'].includes(relationship)) {
+        relatedToGroup.style.display = 'block';
+        loadRelatedToOptions();
+    } else {
+        relatedToGroup.style.display = 'none';
+    }
+}
+
+async function loadRelatedToOptions() {
+    const relatedToSelect = document.getElementById('relatedTo');
+    if (!relatedToSelect) return;
+
+    relatedToSelect.innerHTML = '<option value="">Выберите родственника...</option>';
+
+    try {
+        const response = await fetch('/api/tree', {
+            headers: { 'X-CSRFToken': csrfToken }
+        });
+        const data = await response.json();
+
+        if (data.nodes && data.nodes.length > 0) {
+            data.nodes.forEach(node => {
+                const option = document.createElement('option');
+                option.value = node.id;
+                option.textContent = node.full_name;
+                relatedToSelect.appendChild(option);
+            });
+        }
+    } catch (error) {
+        console.error('Error loading relatives:', error);
+    }
+}
+
+// ====== РАСЧЁТ ПОЗИЦИИ ======
+function calculatePosition(relationship, relatedToId) {
+    if (relationship === 'root') {
+        return { x: 400, y: 300 };
+    }
+
+    if (relatedToId) {
+        const parentNode = document.querySelector(`[data-id="${relatedToId}"]`);
+        if (parentNode) {
+            const parentX = parseFloat(parentNode.style.left) || 400;
+            const parentY = parseFloat(parentNode.style.top) || 300;
+
+            if (relationship === 'child') {
+                return { x: parentX - 100 + Math.random() * 200, y: parentY + 200 };
+            } else if (relationship === 'father' || relationship === 'mother') {
+                return { x: parentX, y: parentY - 200 };
+            } else if (relationship === 'spouse') {
+                return { x: parentX + 220, y: parentY };
+            } else if (relationship === 'brother' || relationship === 'sister') {
+                return { x: parentX + 180, y: parentY };
+            }
+        }
+    }
+
+    return { x: 100 + Math.random() * 600, y: 100 + Math.random() * 400 };
+}
+
+// ====== DRAG-AND-DROP ======
+let isDragging = false;
+let draggedNode = null;
+let dragOffset = { x: 0, y: 0 };
+let hasMoved = false;
+
+function initDragAndDrop() {
+    const container = document.getElementById('treeContainer');
+    const nodesLayer = document.getElementById('nodesLayer');
+
+    nodesLayer.addEventListener('mousedown', function(e) {
+        const nodeEl = e.target.closest('.tree-node');
+        if (nodeEl && !e.target.closest('button')) {
+            e.preventDefault();
+            e.stopPropagation();
+            isDragging = true;
+            draggedNode = nodeEl;
+            hasMoved = false;
+            const rect = nodeEl.getBoundingClientRect();
+            dragOffset.x = (e.clientX - rect.left) / currentScale;
+            dragOffset.y = (e.clientY - rect.top) / currentScale;
+            nodeEl.classList.add('dragging');
+        }
+    });
+
+    document.addEventListener('mousemove', function(e) {
+        if (isDragging && draggedNode) {
+            e.preventDefault();
+            const containerRect = container.getBoundingClientRect();
+            const x = (e.clientX - containerRect.left) / currentScale - dragOffset.x;
+            const y = (e.clientY - containerRect.top) / currentScale - dragOffset.y;
+            draggedNode.style.left = x + 'px';
+            draggedNode.style.top = y + 'px';
+            hasMoved = true;
+            renderConnections();
+        }
+    });
+
+    document.addEventListener('mouseup', async function(e) {
+        if (isDragging && draggedNode) {
+            isDragging = false;
+            draggedNode.classList.remove('dragging');
+
+            if (hasMoved) {
+                const nodeId = draggedNode.dataset.id;
+                const x = parseFloat(draggedNode.style.left);
+                const y = parseFloat(draggedNode.style.top);
+
+                try {
+                    await fetch('/api/tree/node/position', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': csrfToken
+                        },
+                        body: JSON.stringify({ id: parseInt(nodeId), x, y })
+                    });
+                } catch (error) {
+                    console.error('Error saving position:', error);
+                }
+            }
+
+            draggedNode = null;
+            hasMoved = false;
+        }
+    });
+}
+
+// ====== УДАЛЕНИЕ ======
+async function deleteNode(nodeId) {
+    try {
+        const response = await fetch(`/api/tree/node/${nodeId}`, {
+            method: 'DELETE',
+            headers: { 'X-CSRFToken': csrfToken }
+        });
+
+        if (response.ok) {
+            alert('✅ Удалено!');
+            location.reload();
+        } else {
+            alert('❌ Ошибка удаления');
+        }
+    } catch (error) {
+        alert('❌ Ошибка: ' + error.message);
+    }
+}
+
+// ====== ССЫЛКА ======
+function copyLink() {
+    const url = window.location.origin + '/tree?person=' + selectedNode.id;
+    navigator.clipboard.writeText(url).then(() => {
+        alert('✅ Ссылка скопирована!');
+    }).catch(() => {
+        alert('❌ Не удалось скопировать');
+    });
+}
+
+// ====== АВТО-РАЗМЕЩЕНИЕ ======
+async function autoLayout() {
+    try {
+        const response = await fetch('/api/tree', {
+            headers: { 'X-CSRFToken': csrfToken }
+        });
+        const data = await response.json();
+
+        if (data.nodes && data.nodes.length > 0) {
+            const nodes = data.nodes;
+            const root = nodes.find(n => n.is_root) || nodes[0];
+
+            if (root) {
+                await updateNodePosition(root.id, 400, 300);
+            }
+
+            let index = 0;
+            for (const node of nodes) {
+                if (node.id !== root.id) {
+                    const x = 200 + (index % 5) * 180;
+                    const y = 150 + Math.floor(index / 5) * 180;
+                    await updateNodePosition(node.id, x, y);
+                    index++;
+                }
+            }
+
+            alert('✅ Авто-размещение выполнено!');
+            setTimeout(() => location.reload(), 500);
+        }
+    } catch (error) {
+        console.error('Auto-layout error:', error);
+    }
+}
+
+// ====== СОХРАНЕНИЕ ПОЗИЦИЙ ======
+async function saveAllPositions() {
+    const nodes = document.querySelectorAll('.tree-node');
+    let count = 0;
+
+    for (const node of nodes) {
+        const nodeId = node.dataset.id;
+        const x = parseFloat(node.style.left);
+        const y = parseFloat(node.style.top);
+
+        try {
+            await fetch('/api/tree/node/position', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfToken
+                },
+                body: JSON.stringify({ id: parseInt(nodeId), x, y })
+            });
+            count++;
+        } catch (error) {
+            console.error('Error saving position:', error);
+        }
+    }
+
+    alert('✅ Сохранено позиций: ' + count);
+}
+
+async function updateNodePosition(nodeId, x, y) {
+    try {
+        await fetch('/api/tree/node/position', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken
+            },
+            body: JSON.stringify({ id: nodeId, x, y })
+        });
+    } catch (error) {
+        console.error('Update position error:', error);
+    }
+}
+
+// ====== ЗУМ ======
+document.getElementById('zoomIn').addEventListener('click', function() {
+    currentScale = Math.min(3, currentScale * 1.2);
+    updateTransform();
+});
+
+document.getElementById('zoomOut').addEventListener('click', function() {
+    currentScale = Math.max(0.3, currentScale * 0.8);
+    updateTransform();
+});
+
+document.getElementById('resetView').addEventListener('click', function() {
+    currentScale = 1;
+    updateTransform();
+});
+
+function updateTransform() {
+    const nodesLayer = document.getElementById('nodesLayer');
+    const svg = document.getElementById('connectionsSvg');
+    nodesLayer.style.transform = `scale(${currentScale})`;
+    nodesLayer.style.transformOrigin = '0 0';
+    svg.style.transform = `scale(${currentScale})`;
+    svg.style.transformOrigin = '0 0';
+}
+
+// ====== ОБРАБОТЧИКИ ======
+document.addEventListener('click', () => {
+    document.getElementById('contextMenu').classList.remove('show');
+});
+
+document.getElementById('addPersonBtnMain').addEventListener('click', function() {
+    if (selectedPerson) {
+        openAddPersonModal('child', selectedPerson.id);
+    } else {
+        document.getElementById('fullName').value = '';
+        document.getElementById('birthDate').value = '';
+        document.getElementById('gender').value = 'male';
+        document.getElementById('relationship').value = 'root';
+        document.getElementById('relatedTo').value = '';
+        document.getElementById('relatedToGroup').style.display = 'none';
+
+        const saveBtn = document.getElementById('savePersonBtn');
+        saveBtn.textContent = 'Добавить';
+        saveBtn.onclick = addNewPerson;
+
+        new bootstrap.Modal(document.getElementById('addPersonModal')).show();
+    }
+});
+
+document.addEventListener('DOMContentLoaded', loadTree);
+</script>
+{% endblock %}

@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+
+{% block title %}{{ person.first_name }} {{ person.last_name }}{% endblock %}
+
+{% block content %}
+<style>
+.profile-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 40px;
+    border-radius: 15px;
+    margin-bottom: 30px;
+}
+
+.profile-photo {
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    background: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 80px;
+    margin: 0 auto 20px;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+}
+
+.profile-name {
+    text-align: center;
+    font-size: 32px;
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+
+.profile-dates {
+    text-align: center;
+    font-size: 18px;
+    opacity: 0.9;
+}
+
+.info-section {
+    background: white;
+    border-radius: 10px;
+    padding: 25px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+}
+
+.info-section h3 {
+    color: #667eea;
+    margin-bottom: 15px;
+    border-bottom: 2px solid #e0e0e0;
+    padding-bottom: 10px;
+}
+
+.info-row {
+    display: flex;
+    margin-bottom: 10px;
+}
+
+.info-label {
+    font-weight: 600;
+    width: 200px;
+    color: #555;
+}
+
+.info-value {
+    color: #333;
+}
+
+.family-tree-mini {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.family-member {
+    background: #f8f9fa;
+    padding: 15px;
+    border-radius: 8px;
+    min-width: 150px;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.family-member:hover {
+    background: #667eea;
+    color: white;
+    transform: translateY(-2px);
+}
+</style>
+
+<div class="profile-header">
+    <div class="profile-photo">
+        {% if person.gender == 'male' %}👨
+        {% elif person.gender == 'female' %}👩
+        {% else %}👤{% endif %}
+    </div>
+    <div class="profile-name">
+        {{ person.last_name }} {{ person.first_name }} {{ person.middle_name or '' }}
+    </div>
+    <div class="profile-dates">
+        {{ person.birth_date or 'Дата рождения неизвестна' }}
+        {% if person.death_date %} — {{ person.death_date }}{% endif %}
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="info-section">
+            <h3>📋 Основная информация</h3>
+            <div class="info-row">
+                <span class="info-label">Пол:</span>
+                <span class="info-value">{{ person.gender }}</span>
+            </div>
+            {% if person.birth_place %}
+            <div class="info-row">
+                <span class="info-label">Место рождения:</span>
+                <span class="info-value">{{ person.birth_place }}</span>
+            </div>
+            {% endif %}
+            {% if person.death_place %}
+            <div class="info-row">
+                <span class="info-label">Место смерти:</span>
+                <span class="info-value">{{ person.death_place }}</span>
+            </div>
+            {% endif %}
+        </div>
+        
+        {% if person.biography %}
+        <div class="info-section">
+            <h3>📖 Биография</h3>
+            <p>{{ person.biography }}</p>
+        </div>
+        {% endif %}
+    </div>
+    
+    <div class="col-md-6">
+        <div class="info-section">
+            <h3>👨‍👩‍ Семья</h3>
+            
+            {% if parents %}
+            <h5>Родители:</h5>
+            <div class="family-tree-mini">
+                {% for parent in parents %}
+                <div class="family-member" onclick="location.href='/person/{{ parent.id }}'">
+                    <strong>{{ parent.last_name }} {{ parent.first_name }}</strong>
+                    <br><small>{{ parent.gender }}</small>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+            
+            {% if siblings %}
+            <h5 class="mt-4">Братья и сёстры:</h5>
+            <div class="family-tree-mini">
+                {% for sibling in siblings %}
+                <div class="family-member" onclick="location.href='/person/{{ sibling.id }}'">
+                    <strong>{{ sibling.last_name }} {{ sibling.first_name }}</strong>
+                    <br><small>{{ sibling.gender }}</small>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+            
+            {% if children %}
+            <h5 class="mt-4">Дети:</h5>
+            <div class="family-tree-mini">
+                {% for child in children %}
+                <div class="family-member" onclick="location.href='/person/{{ child.id }}'">
+                    <strong>{{ child.last_name }} {{ child.first_name }}</strong>
+                    <br><small>{{ child.gender }}</small>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="text-center mt-4">
+    <a href="{{ url_for('main.tree') }}" class="btn btn-secondary">← Вернуться к дереву</a>
+    <button class="btn btn-primary" onclick="editPerson()">✏️ Редактировать</button>
+    <button class="btn btn-success" onclick="addRelative()">+ Добавить родственника</button>
+</div>
+{% endblock %}

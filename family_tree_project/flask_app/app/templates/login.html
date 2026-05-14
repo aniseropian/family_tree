@@ -1,0 +1,266 @@
+{% extends "base.html" %}
+
+{% block title %}Вход в Семейное Древо{% endblock %}
+
+{% block extra_css %}
+<style>
+    .login-container {
+        min-height: calc(100vh - 200px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem 0;
+    }
+
+    .login-card {
+        max-width: 450px;
+        width: 100%;
+        background: var(--bg-card);
+        border-radius: 20px;
+        box-shadow: 0 10px 40px var(--shadow-color);
+        overflow: hidden;
+        transition: background 0.3s;
+    }
+
+    .login-header {
+        background: linear-gradient(135deg, #7FB069 0%, #558B2F 100%);
+        padding: 2.5rem 2rem;
+        text-align: center;
+        color: white;
+    }
+
+    .login-header .tree-icon {
+        font-size: 4rem;
+        margin-bottom: 1rem;
+        display: block;
+        animation: swing 2s ease-in-out infinite;
+    }
+
+    @keyframes swing {
+        0%, 100% { transform: rotate(-5deg); }
+        50% { transform: rotate(5deg); }
+    }
+
+    .login-header h2 {
+        font-weight: 600;
+        margin: 0;
+        font-size: 1.8rem;
+    }
+
+    .login-header p {
+        margin: 0.5rem 0 0 0;
+        opacity: 0.9;
+        font-size: 0.95rem;
+    }
+
+    .login-body {
+        padding: 2.5rem 2rem;
+    }
+
+    .form-label {
+        font-weight: 500;
+        color: var(--text-primary);
+        margin-bottom: 0.5rem;
+    }
+
+    .form-control {
+        border: 2px solid var(--input-border);
+        border-radius: 10px;
+        padding: 0.75rem 1rem;
+        background: var(--input-bg);
+        color: var(--text-primary);
+        transition: all 0.3s;
+    }
+
+    .form-control:focus {
+        border-color: var(--primary-green);
+        box-shadow: 0 0 0 0.2rem rgba(127, 176, 105, 0.25);
+    }
+
+    .form-control::placeholder {
+        color: var(--text-secondary);
+    }
+
+    .input-group {
+        position: relative;
+    }
+
+    .input-group-text {
+        background: var(--pastel-green);
+        border: 2px solid var(--input-border);
+        border-radius: 10px 0 0 10px;
+        color: var(--dark-green);
+    }
+
+    [data-theme="dark"] .input-group-text {
+        background: #2d5a3d;
+        color: #a8d8b5;
+        border-color: #3d5a4a;
+    }
+
+    .input-group .form-control {
+        border-radius: 0 10px 10px 0;
+        padding-right: 45px;
+    }
+
+    /* Кнопка видимости пароля */
+    .password-toggle {
+        position: absolute;
+        right: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: none;
+        border: none;
+        color: var(--text-secondary);
+        cursor: pointer;
+        padding: 5px;
+        z-index: 10;
+        transition: color 0.2s;
+        display: flex;
+        align-items: center;
+    }
+
+    .password-toggle:hover {
+        color: var(--primary-green);
+    }
+
+    .btn-login {
+        background: linear-gradient(135deg, #7FB069 0%, #558B2F 100%);
+        border: none;
+        border-radius: 10px;
+        padding: 0.9rem;
+        font-weight: 600;
+        font-size: 1.1rem;
+        color: white;
+        width: 100%;
+        margin-top: 1rem;
+        transition: all 0.3s;
+    }
+
+    .btn-login:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(127, 176, 105, 0.4);
+        color: white;
+    }
+
+    .login-footer {
+        text-align: center;
+        padding: 1.5rem;
+        background: var(--soft-bg);
+        border-top: 1px solid var(--border-color);
+        transition: background 0.3s, border-color 0.3s;
+    }
+
+    [data-theme="dark"] .login-footer {
+        background: #1e3a2a;
+        border-color: #3d5a4a;
+    }
+
+    .login-footer a {
+        color: var(--dark-green);
+        text-decoration: none;
+        font-weight: 500;
+    }
+
+    [data-theme="dark"] .login-footer a {
+        color: #a8d8b5;
+    }
+
+    .login-footer a:hover {
+        text-decoration: underline;
+    }
+
+    .divider {
+        text-align: center;
+        margin: 1.5rem 0;
+        position: relative;
+    }
+
+    .divider::before {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 0;
+        right: 0;
+        height: 1px;
+        background: var(--border-color);
+    }
+
+    .divider span {
+        background: var(--bg-card);
+        padding: 0 1rem;
+        color: var(--primary-green);
+        font-weight: 500;
+        position: relative;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="login-container">
+    <div class="login-card">
+        <div class="login-header">
+            <span class="tree-icon">🌳</span>
+            <h2>Семейное Древо</h2>
+            <p>Войдите, чтобы продолжить</p>
+        </div>
+
+        <div class="login-body">
+            <form method="POST">
+                {{ form.csrf_token }}
+
+                <div class="mb-3">
+                    <label for="login" class="form-label">
+                        <i class="bi bi-person"></i> Логин или Email
+                    </label>
+                    <div class="input-group">
+                        <span class="input-group-text">
+                            <i class="bi bi-person-fill"></i>
+                        </span>
+                        {{ form.login(class="form-control", id="login", placeholder="Введите логин или email") }}
+                    </div>
+                    {% for error in form.login.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="mb-3">
+                    <label for="password" class="form-label">
+                        <i class="bi bi-lock"></i> Пароль
+                    </label>
+                    <div class="input-group">
+                        <span class="input-group-text">
+                            <i class="bi bi-lock-fill"></i>
+                        </span>
+                        {{ form.password(class="form-control", id="password", placeholder="Введите пароль", autocomplete="current-password") }}
+                        <button type="button" class="password-toggle" title="Показать/скрыть пароль">
+                            <i class="bi bi-eye-fill"></i>
+                        </button>
+                    </div>
+                    {% for error in form.password.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <button type="submit" class="btn btn-login">
+                    <i class="bi bi-box-arrow-in-right"></i> Войти
+                </button>
+            </form>
+
+            <div class="divider">
+                <span>или</span>
+            </div>
+
+            <div class="text-center">
+                <a href="{{ url_for('auth.register') }}" class="btn btn-outline-success w-100">
+                    <i class="bi bi-person-plus"></i> Создать аккаунт
+                </a>
+            </div>
+        </div>
+
+        <div class="login-footer">
+            <small>Нет аккаунта? <a href="{{ url_for('auth.register') }}">Зарегистрироваться</a></small>
+        </div>
+    </div>
+</div>
+{% endblock %}
